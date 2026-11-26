@@ -80,6 +80,9 @@ smart-laundry-basket-stm32/
 4. **Aksi Pengguna (*Interrupt*)**:
    * Tekan tombol **`MUTE`** untuk mematikan bunyi *buzzer* sementara tanpa menghapus status peringatan di layar/LED.
    * Tekan tombol **`RESET`** setelah simulasi pakaian dikeluarkan untuk mengembalikan durasi dan status sistem ke kondisi awal (`AMAN`).
+  
+## Catatan Presentasi & Demo
+* **Mode Percepatan Waktu (`DURATION_MAX_DEMO_SEC = 30U`):** Nilai `30 detik` di kode adalah batas percepatan waktu khusus demo presentasi (bukan batas penggunaan harian nyata 72 jam / 3 hari) agar transisi status ke `KELAMAAN!` dapat terlihat langsung di depan dosen.
 
 ---
 
