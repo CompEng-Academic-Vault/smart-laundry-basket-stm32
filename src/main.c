@@ -3,11 +3,13 @@
 #include "timer_pwm.h"
 #include "serial_comm.h"
 
+#define CAPACITY_WARM_THRESHOLD   50U   // Ambang batas mulai terisi: 50%
 #define CAPACITY_FULL_THRESHOLD   80U   // Ambang batas penuh: 80%
 #define DURATION_MAX_DEMO_SEC     30U   // Batas waktu tumpukan (contoh 30 detik untuk demo cepat)
 
 typedef enum {
     STATUS_AMAN = 0,
+    STATUS_MULAI_TERISI,
     STATUS_KELAMAAN,
     STATUS_PENUH,
     STATUS_PENUH_DAN_LAMA
@@ -55,6 +57,9 @@ int main(void) {
         } else if (is_overdue) {
             status = STATUS_KELAMAAN;
             status_str = "KELAMAAN!";
+        } else if (capacity >= CAPACITY_WARM_THRESHOLD) {
+            status = STATUS_MULAI_TERISI;
+            status_str = "MULAI TERISI";
         } else {
             status = STATUS_AMAN;
             status_str = "AMAN";
@@ -62,15 +67,17 @@ int main(void) {
 
         // 5. Atur Output PWM LED & Buzzer sesuai status
         if (status == STATUS_AMAN) {
-            PWM_SetLedDuty(capacity / 4U); // LED redup proporsional kapasitas
+            PWM_SetLedDuty(capacity / 4U); // LED redup (0% - ~12%) saat kapasitas < 50%
+            PWM_SetBuzzer(0U);
+        } else if (status == STATUS_MULAI_TERISI) {
+            PWM_SetLedDuty(capacity / 2U); // LED intensitas sedang (25% - ~39%) saat 50% - 79%
             PWM_SetBuzzer(0U);
         } else {
-            PWM_SetLedDuty(100U);          // LED terang penuh saat ada peringatan
-            PWM_SetBuzzer(is_muted ? 0U : 1U); // Buzzer bunyi kecuali sedang di-Mute
+            PWM_SetLedDuty(100U);                  // LED terang penuh saat ada peringatan
+            PWM_SetBuzzer(is_muted ? 0U : 1U);     // Buzzer bunyi kecuali sedang di-Mute
         }
 
         // 6. Kirim data ke Serial (UART / I2C LCD)
         Serial_UI_Update(capacity, duration, status_str, is_muted);
     }
 }
-
