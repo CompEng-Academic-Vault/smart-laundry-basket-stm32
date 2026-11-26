@@ -64,9 +64,9 @@ smart-laundry-basket-stm32/
 
 | Anggota | Sub-Sistem / Modul | Tanggung Jawab Utama | *Branch* Kerja |
 | :--- | :--- | :--- | :--- |
-| **Anggota 1** | **Input & Interupsi** | Konfigurasi register ADC (*potentiometer* `0–100%`), GPIO & EXTI (*interrupt* tombol `RESET` & `MUTE`), serta *debouncing*. | `feat/adc-exti` |
-| **Anggota 2** | **Pewaktuan & Indikator** | Konfigurasi register Timer durasi tumpukan (normal & percepatan demo), kontrol PWM LED peringatan, dan *buzzer*. | `feat/timer-pwm` |
-| **Anggota 3** | **Serial, Integrasi & Fisik** | Konfigurasi komunikasi serial (UART/I2C LCD), penggabungan modul di `main.c`, perakitan keranjang fisik, dan dokumentasi. | `feat/serial-ui` |
+| **Alya** | **Input & Interupsi** | Konfigurasi register ADC (*potentiometer* `0–100%`), GPIO & EXTI (*interrupt* tombol `RESET` & `MUTE`), serta *debouncing*. | `feat/adc-exti` |
+| **Andra** | **Pewaktuan & Indikator** | Konfigurasi register Timer durasi tumpukan (normal & percepatan demo), kontrol PWM LED peringatan, dan *buzzer*. | `feat/timer-pwm` |
+| **Tito** | **Serial, Integrasi & Fisik** | Konfigurasi komunikasi serial (UART/I2C LCD), penggabungan modul di `main.c`, perakitan keranjang fisik, dan dokumentasi. | `feat/serial-ui` |
 
 ---
 
