@@ -21,3 +21,5 @@ Dokumen ini mengunci pemetaan pin agar tidak terjadi konflik antar-modul (`adc-e
 * **Pin Terjaga:** Hindari mengubah fungsi `PA13` (`SWDIO`) dan `PA14` (`SWCLK`) agar *flashing* via ST-Link tetap lancar.
 * ​Kalau ternyata kalian memilih pakai UART ke laptop (bukan I2C LCD), cukup ubah baris PB6/PB7 menjadi PA9 (TX1) dan PA10 (RX1), lalu pastikan PA9/PA10 tidak dipakai untuk fungsi lain.
 * **Saat merakit tombol (PB0, PB1):** Cocokkan konfigurasi register EXTI (rising edge atau falling edge) dengan cara pasang tombol di breadboard (apakah menyambung ke GND saat ditekan atau ke 3.3V).
+* Hapus/nonaktifkan baris PB6 (I2C1_SCL) dan PB7 (I2C1_SDA) sebagai pin LCD utama, lalu kunci PA9 (USART1_TX) dan PA10 (USART1_RX opsional) untuk komunikasi serial ke laptop/USB-to-TTL.
+* ​Pastikan PB6 dan PB7 ditandai sebagai unused / available (tidak dipakai I2C).
