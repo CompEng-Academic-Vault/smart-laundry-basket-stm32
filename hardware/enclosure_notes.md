@@ -19,8 +19,8 @@ Dokumen ini menetapkan rancangan dimensi keranjang mini, tata letak panel kontro
 
 Panel kontrol dipasang di sisi depan yang paling mudah terlihat dan dijangkau saat presentasi:
 
-* **Baris Atas — Layar Serial (`I2C LCD 16x2`):**
-  * Posisi tengah/atas panel agar angka kapasitas (`%`), durasi (`s`), status (`AMAN`, `MULAI TERISI`, `FULL! CUCI`, `KELAMAAN!`, `FULL & LAMA!`), dan indikator `[MUTE]` mudah terbaca dari jarak meja dosen.
+* **Baris Atas / Tepi Boks — Port Serial / *Header* UART (`PA9` TX, `GND`, `5V` atau `3V3` sesuai modul):**
+  * Diletakkan di tepi boks elektronik yang mudah dijangkau agar kabel **USB-to-TTL** ke laptop dapat disambungkan atau dilepas dengan cepat tanpa membongkar panel saat demo *Serial Monitor*.
 * **Baris Tengah — Simulasi Kapasitas (`Potensiometer`):**
   * Dipasang dengan *knob* menghadap ke depan agar mudah diputar perlahan (`0%` $\rightarrow$ `35%` $\rightarrow$ `65%` $\rightarrow$ `85%`) saat skenario demo.
 * **Baris Bawah Kiri — Dua Tombol Fisik (`Reset` & `Mute`):**
