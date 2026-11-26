@@ -19,4 +19,5 @@ Dokumen ini mengunci pemetaan pin agar tidak terjadi konflik antar-modul (`adc-e
 * **Level Tegangan:** Pastikan input ADC `PA0` tidak melebihi `3.3V` (gunakan jalur `3V3` untuk *potentiometer*).
 * **Common Ground:** Semua modul (`STM32`, potensiometer, tombol, LED, *buzzer*, dan LCD/UART) wajib berbagi `GND` yang sama.
 * **Pin Terjaga:** Hindari mengubah fungsi `PA13` (`SWDIO`) dan `PA14` (`SWCLK`) agar *flashing* via ST-Link tetap lancar.
-
+​* Kalau ternyata kalian memilih pakai UART ke laptop (bukan I2C LCD), cukup ubah baris PB6/PB7 menjadi PA9 (TX1) dan PA10 (RX1), lalu pastikan PA9/PA10 tidak dipakai untuk fungsi lain.
+​* **Saat merakit tombol (PB0, PB1):** Cocokkan konfigurasi register EXTI (rising edge atau falling edge) dengan cara pasang tombol di breadboard (apakah menyambung ke GND saat ditekan atau ke 3.3V).
