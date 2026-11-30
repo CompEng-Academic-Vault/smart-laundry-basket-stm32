@@ -7,13 +7,13 @@ Dokumen ini menetapkan rancangan dimensi keranjang baju mini, tata letak panel k
 ## 1. Referensi Visual & Panduan Perakitan
 
 ### A. Visualisasi Utuh Prototipe
-![Visualisasi Prototipe Smart Laundry Basket](assets/prototype_overview.jpg)
+![Visualisasi Prototipe Smart Laundry Basket](hardware/assets/​prototype_overview.jpg)
 
 ### B. Panduan Perakitan 6 Langkah (Ala Instruksi LEGO)
-![Panduan Perakitan 6 Langkah](assets/assembly_guide_6_steps.jpg)
+![Panduan Perakitan 6 Langkah](hardware/assets/​assembly_guide_6_steps.jpg)
 
 ### C. Diagram Blueprint & Skema Sambungan Internal
-![Diagram Blueprint dan Wiring Internal](assets/blueprint_wiring.jpg)
+![Diagram Blueprint dan Wiring Internal](hardware/assets/​blueprint_wiring.jpg)
 
 > **Catatan Acuan Pin:** Diagram *blueprint* di atas berfungsi sebagai panduan tata letak fisik dan alur kabel internal ke *breadboard*. Acuan pemetaan pin dan register resmi tetap mengikuti `docs/pinout_stm32f103.md` (`PA0` ADC1 Potensiometer, `PB0` EXTI0 Reset, `PB1` EXTI1 Mute, `PA6` TIM3_CH1 LED, `PA7` TIM3_CH2 Buzzer, serta `PB6` SCL & `PB7` SDA untuk I2C1 LCD).
 
