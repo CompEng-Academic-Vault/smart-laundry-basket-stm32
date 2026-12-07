@@ -1,4 +1,4 @@
-# Smart Laundry Basket: Sistem Pemantau Kapasitas dan Durasi Tumpukan Cucian Berbasis Register STM32
+# Smart Laundry Basket: Sistem Pemantau Berat dan Kapasitas Cucian dengan Mode Auto-Sleep Berbasis Register STM32
 
 Prototipe sistem tertanam (*embedded system*) berbasis mikrokontroler **STM32F103C8T6 (Blue Pill)** untuk memantau tingkat kepenuhan dan durasi penyimpanan pakaian kotor pada keranjang cucian secara waktu nyata (*real-time*). Proyek ini dikembangkan untuk memenuhi Tugas Besar mata kuliah **Mikroprosesor dan Antarmuka** dengan pendekatan pemrograman *peripheral* berbasis register.
 
