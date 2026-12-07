@@ -7,6 +7,7 @@ Prototipe sistem tertanam (*embedded system*) berbasis mikrokontroler **STM32F10
 ## 📋 Latar Belakang & Tujuan
 
 Pakaian kotor di lingkungan kos maupun rumah tangga sering kali menumpuk tanpa disadari hingga melebihi kapasitas keranjang atau tertinggal terlalu lama hingga menimbulkan bau dan jamur. **Smart Laundry Basket** hadir sebagai asisten pengingat fisik yang menggabungkan dua parameter utama:
+
 1. **Simulasi Kapasitas/Beban (`0%–100%`)**: Mendeteksi tingkat kepenuhan keranjang menggunakan sinyal analog (*potentiometer*) melalui **ADC**.
 2. **Durasi Penyimpanan**: Menghitung lama waktu tumpukan pakaian berada di dalam keranjang menggunakan **Timer** internal.
 
@@ -18,11 +19,11 @@ Sistem akan memberikan peringatan visual bertahap melalui **PWM** (LED indikator
 
 | Fitur Sistem | Implementasi Teknis (STM32F103) | Fungsi pada Alat |
 | :--- | :--- | :--- |
-| **Pemantauan Kapasitas** | **ADC** (`ADC1` pada `PA0`, 12-bit `0–4095` $\rightarrow$ `0%–100%`) | Membaca simulasi beban/kepenuhan keranjang dari *potentiometer*. |
+| **Pemantauan Kapasitas** | **ADC** (`ADC1` pada `PA0`, 12-bit `0–4095` -> `0%–100%`) | Membaca simulasi beban/kepenuhan keranjang dari *potentiometer*. |
 | **Penghitung Durasi** | **Timer** (`TIM2`) berbasis register (+ *Demo Speed Mode*) | Menghitung lama pakaian menumpuk sejak keranjang mulai terisi. |
 | **Kontrol Aksi Cepat** | **GPIO & EXTI (`EXTI0` `PB0`, `EXTI1` `PB1`)** + *Debouncing* | Menangani tombol **Reset/Kosongkan** (mengembalikan hitungan ke nol) dan tombol **Mute/Snooze** (mematikan bunyi *buzzer* sementara). |
 | **Indikator Peringatan** | **PWM (`TIM3` pada `PA6` & `PA7`)** | Mengatur intensitas kecerahan LED peringatan secara bertahap serta mengontrol bunyi *buzzer*. |
-| **Antarmuka Monitoring** | **Komunikasi Serial (`I2C1` `PB6`/`PB7` $\rightarrow$ LCD 16x2 PCF8574)** | Menampilkan persentase kapasitas, durasi menumpuk, dan status kondisi (`AMAN`, `MULAI TERISI`, `FULL! CUCI`, `KELAMAAN!`, `FULL & LAMA!`). |
+| **Antarmuka Monitoring** | **Komunikasi Serial (`I2C1` `PB6`/`PB7` -> LCD 16x2 PCF8574)** | Menampilkan persentase kapasitas, durasi menumpuk, dan status kondisi (`AMAN`, `MULAI TERISI`, `FULL! CUCI`, `KELAMAAN!`, `FULL & LAMA!`). |
 
 ---
 
@@ -40,9 +41,9 @@ Sistem akan memberikan peringatan visual bertahap melalui **PWM** (LED indikator
 
 * **Mikrokontroler**: STM32F103C8T6 (*Blue Pill*)
 * **Programmer/Debugger**: ST-Link V2
-* **Input Analog**: 1x *Potentiometer* $10\text{ k}\Omega$ (`B10K`, simulasi kapasitas cucian)
+* **Input Analog**: 1x *Potentiometer* `10 kΩ` (`B10K`, simulasi kapasitas cucian)
 * **Input Digital**: 2x *Push Button* (*Tactile Switch* untuk `RESET` dan `MUTE`)
-* **Output Indikator**: 1x LED Merah 5 mm (indikator PWM) + Resistor $220\Omega$ $\frac{1}{4}\text{W}$, 1x *Active Buzzer* 3V/3.3V
+* **Output Indikator**: 1x LED Merah 5 mm (indikator PWM) + Resistor `220 Ω` `1/4 W`, 1x *Active Buzzer* 3V/3.3V
 * **Display / Serial**: Modul LCD 16x2 + I2C Backpack (`PCF8574`)
 * **Pendukung & *Enclosure***: *Breadboard*, PCB bolong (*perfboard* untuk perakitan final), kabel *jumper*, *project box* hitam (X4/X5), dan keranjang cucian mini dengan panel kontrol depan
 
@@ -77,27 +78,41 @@ smart-laundry-basket-stm32/
         └── prototype_overview.jpg      # Ilustrasi tampak keseluruhan integrasi project box pada keranjang mini
 ```
 
-👥 Pembagian Tugas Tim (Kelompok 1)
-| Anggota | Sub-Sistem / Modul | Tanggung Jawab Utama | Branch Kerja |
-|---|---|---|---|
-| Alya | Input & Interupsi | Konfigurasi register ADC (potentiometer 0–100%), GPIO & EXTI (interrupt tombol RESET & MUTE), serta debouncing. | feat/adc-exti |
-| Andra | Pewaktuan & Indikator | Konfigurasi register Timer durasi tumpukan (normal & percepatan demo), kontrol PWM LED peringatan, dan buzzer. | feat/timer-pwm |
-| Tito | Serial, Integrasi & Fisik | Konfigurasi komunikasi serial (I2C1 LCD 16x2), penggabungan modul di main.c, perakitan keranjang fisik, dan dokumentasi. | feat/serial-ui |
-🚀 Alur Kerja & Cara Pengujian Singkat
- * Inisialisasi: Nyalakan sistem; layar LCD 16x2 I2C menunjukkan kapasitas 0%, durasi 00, dan status AMAN (LED redup/mati).
- * Simulasi Pengisian: Putar kenop potentiometer untuk menaikkan kapasitas (> 0%). Timer durasi tumpukan (TIM2) otomatis mulai berjalan.
- * Pemicu Peringatan:
-   * Batas Kapasitas: Putar potentiometer hingga mencapai ≥ 80%. Status berubah menjadi FULL! CUCI, kecerahan LED PWM (PA6) meningkat, dan buzzer (PA7) berbunyi.
-   * Batas Waktu: Biarkan timer berjalan (menggunakan mode percepatan waktu saat demo) hingga melewati batas durasi aman. Status berubah menjadi KELAMAAN! (atau FULL & LAMA!) dan alarm aktif.
- * Aksi Pengguna (Interrupt):
-   * Tekan tombol MUTE (PB1 / EXTI1) untuk mematikan bunyi buzzer sementara tanpa menghapus status peringatan di layar/LED.
-   * Tekan tombol RESET (PB0 / EXTI0) setelah simulasi pakaian dikeluarkan untuk mengembalikan durasi dan status sistem ke kondisi awal (AMAN).
-💡 Catatan Presentasi & Demo
- * Mode Percepatan Waktu (DURATION_MAX_DEMO_SEC = 30U): Nilai 30 detik di kode adalah batas percepatan waktu khusus demo presentasi (bukan batas penggunaan harian nyata 72 jam / 3 hari) agar transisi status ke KELAMAAN! dapat terlihat langsung di depan dosen.
- * Perakitan Perangkat Keras: Tahap uji coba awal dilakukan di breadboard, sedangkan prototipe final disolder rapi menggunakan minimal PCB bolong di dalam project box.
-📅 Linimasa Pengerjaan (W11 – W14)
- * W11 (22 – 28 Nov 2026): Pengajuan judul, penguncian pinout, persiapan repositori GitHub, dan pengadaan komponen.
- * W12 (29 Nov – 5 Des 2026): Pengembangan dan pengujian tiap modul secara terpisah berbasis register pada branch masing-masing.
- * W13 (6 – 12 Des 2026): Merge kode ke branch main, integrasi state machine prioritas, serta perakitan perangkat keras pada PCB bolong dan keranjang mini.
- * W14 (13 – 19 Des 2026): Pengujian menyeluruh, finalisasi dokumentasi teknis (register_map.md, wiring_diagram.png), dan presentasi akhir.
+---
 
+## 👥 Pembagian Tugas Tim (Kelompok 1)
+
+| Anggota | Sub-Sistem / Modul | Tanggung Jawab Utama | Branch Kerja |
+| :--- | :--- | :--- | :--- |
+| **Alya** | Input & Interupsi | Konfigurasi register ADC (potentiometer 0–100%), GPIO & EXTI (interrupt tombol RESET & MUTE), serta debouncing. | `feat/adc-exti` |
+| **Andra** | Pewaktuan & Indikator | Konfigurasi register Timer durasi tumpukan (normal & percepatan demo), kontrol PWM LED peringatan, dan buzzer. | `feat/timer-pwm` |
+| **Tito** | Serial, Integrasi & Fisik | Konfigurasi komunikasi serial (I2C1 LCD 16x2), penggabungan modul di `main.c`, perakitan keranjang fisik, dan dokumentasi. | `feat/serial-ui` |
+
+---
+
+## 🚀 Alur Kerja & Cara Pengujian Singkat
+
+* **Inisialisasi:** Nyalakan sistem; layar LCD 16x2 I2C menunjukkan kapasitas `0%`, durasi `00`, dan status `AMAN` (LED redup/mati).
+* **Simulasi Pengisian:** Putar kenop potensiometer untuk menaikkan kapasitas (`> 0%`). Timer durasi tumpukan (`TIM2`) otomatis mulai berjalan.
+* **Pemicu Peringatan:**
+  * **Batas Kapasitas:** Putar potensiometer hingga mencapai `≥ 80%`. Status berubah menjadi `FULL! CUCI`, kecerahan LED PWM (`PA6`) meningkat, dan *buzzer* (`PA7`) berbunyi.
+  * **Batas Waktu:** Biarkan *timer* berjalan (menggunakan mode percepatan waktu saat demo) hingga melewati batas durasi aman. Status berubah menjadi `KELAMAAN!` (atau `FULL & LAMA!`) dan alarm aktif.
+* **Aksi Pengguna (Interrupt):**
+  * Tekan tombol **MUTE** (`PB1` / `EXTI1`) untuk mematikan bunyi *buzzer* sementara tanpa menghapus status peringatan di layar/LED.
+  * Tekan tombol **RESET** (`PB0` / `EXTI0`) setelah simulasi pakaian dikeluarkan untuk mengembalikan durasi dan status sistem ke kondisi awal (`AMAN`).
+
+---
+
+## 💡 Catatan Presentasi & Demo
+
+* **Mode Percepatan Waktu (`DURATION_MAX_DEMO_SEC = 30U`):** Nilai 30 detik di kode adalah batas percepatan waktu khusus demo presentasi (bukan batas penggunaan harian nyata 72 jam / 3 hari) agar transisi status ke `KELAMAAN!` dapat terlihat langsung di depan dosen.
+* **Perakitan Perangkat Keras:** Tahap uji coba awal dilakukan di *breadboard*, sedangkan prototipe final disolder rapi menggunakan minimal PCB bolong di dalam *project box*.
+
+---
+
+## 📅 Linimasa Pengerjaan (W11 – W14)
+
+* **W11 (22 – 28 Nov 2026):** Pengajuan judul, penguncian pinout, persiapan repositori GitHub, dan pengadaan komponen.
+* **W12 (29 Nov – 5 Des 2026):** Pengembangan dan pengujian tiap modul secara terpisah berbasis register pada *branch* masing-masing.
+* **W13 (6 – 12 Des 2026):** *Merge* kode ke *branch* `main`, integrasi *state machine* prioritas, serta perakitan perangkat keras pada PCB bolong dan keranjang mini.
+* **W14 (13 – 19 Des 2026):** Pengujian menyeluruh, finalisasi dokumentasi teknis (`register_map.md`, `wiring_diagram.png`), dan presentasi akhir.
