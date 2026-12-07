@@ -27,6 +27,22 @@ Sistem akan memberikan peringatan visual bertahap melalui **PWM** (LED indikator
 
 ---
 
+## 📌 Pemetaan Pin & Jalur Daya (`STM32F103C8T6` Blue Pill)
+
+* **Pin Sinyal & Kontrol:**
+  * `PB7` (`SDA`) & `PB6` (`SCL`): Modul LCD 16x2 I2C (`I2C1`)
+  * `PA0`: Potensiometer 10 kΩ (`ADC1`, pembacaan kapasitas `0–100%`)
+  * `PA6`: LED merah + resistor `220 Ω` (`PWM`)
+  * `PA7`: *Buzzer*
+  * `PB0`: *Push Button* Reset (`Interrupt` / `EXTI0`)
+  * `PB1`: *Push Button* Mute (`Interrupt` / `EXTI1`)
+* **Jalur Daya:**
+  * `5V`: LCD 16x2 I2C
+  * `3V3`: Potensiometer 10 kΩ
+  * `GND`: Bersama ke LCD 16x2 I2C, *Buzzer*, LED, Potensiometer 10 kΩ, dan kedua *Push Button* (`Mute` & `Reset`)
+
+---
+
 ## 🎯 Pemetaan Poin Penilaian & Implementasi Teknis
 
 1. **Serial Komunikasi (20%):** `I2C1` ke modul ekspander `PCF8574` LCD 16x2 melalui pin `PB6` (`SCL`) dan `PB7` (`SDA`).
