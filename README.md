@@ -1,4 +1,3 @@
-Berikut README.md yang sudah diperbarui dengan definisi lengkap seluruh folder & file sesuai struktur aktual di repositori GitHub kalian (termasuk docs/Template Checkpoint Ringkas.md dan hardware/assets/ dari tangkapan layar) serta bagian pemetaan bobot penilaian rubrik yang kamu minta, siap langsung copy-paste:
 # Smart Laundry Basket: Sistem Pemantau Kapasitas dan Durasi Tumpukan Cucian Berbasis Register STM32
 
 Prototipe sistem tertanam (*embedded system*) berbasis mikrokontroler **STM32F103C8T6 (Blue Pill)** untuk memantau tingkat kepenuhan dan durasi penyimpanan pakaian kotor pada keranjang cucian secara waktu nyata (*real-time*). Proyek ini dikembangkan untuk memenuhi Tugas Besar mata kuliah **Mikroprosesor dan Antarmuka** dengan pendekatan pemrograman *peripheral* berbasis register.
