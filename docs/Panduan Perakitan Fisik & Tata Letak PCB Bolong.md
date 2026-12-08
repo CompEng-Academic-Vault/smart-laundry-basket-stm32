@@ -60,25 +60,11 @@ Posisikan tutup boks secara mendatar (*landscape*: lebar `145 mm`, tinggi `95 mm
 
 Agar komponen tidak ambles saat ditekan, tidak ikut berputar, dan kokoh selama pengujian maupun demonstrasi, terapkan metode penguncian berikut pada bagian dalam tutup boks:
 
-1. **Potensiometer Rotary (`100 kΩ`) — Mur Bawaan:**
-   * Masukkan batang ulir potensiometer dari **bagian dalam tutup boks** menembus lubang `Ø 7 mm`.
-   * Pasang ring tipis dan **kencangkan mur pipih bawaannya dari luar** menggunakan tang atau kunci pas kecil hingga kokoh.
-   * Pasang *knob* potensiometer dari luar. *(Tips: Masukkan tonjolan anti-putar di samping ulir ke coakan kecil `2 mm` atau tekuk rata tonjolan tersebut dengan tang agar bodi potensio tidak ikut berputar).*
+* **LCD 16x2 I2C:** Ditahan **4 baut kecil (`M2.5`/`M3`) + *spacer*/ganjalan mur atau busa `~3 mm`** di antara tutup boks dan PCB LCD agar 16 pin solderan tidak mengganjal miring dan layar tetap rata. *(Alternatif tanpa baut: ganjal busa `~3 mm` lalu kunci sudut tepi PCB LCD dari dalam pakai lem tembak).*
+* **Potensiometer Rotary (`100 kΩ`):** Dimasukkan dari dalam ke lubang `Ø 7 mm` lalu **dijepit mur & ring bawaannya dari luar** (pasang *knob* setelahnya; tekuk rata tonjolan anti-putar bila perlu agar bodi tidak ikut berputar).
+* **2 Push Button (`PB0` & `PB1`):** Dikunci pakai **mur bawaan** jika tipe *panel-mount*, atau disolder di **potongan kecil PCB penopang** lalu diganjal & dilem tembak ke tutup boks dari dalam jika pakai *tactile switch* kaki 4 agar tidak jeblos saat ditekan.
+* **LED Merah `5 mm` & *Active Buzzer*:** Bobotnya ringan—LED diselipkan pas ke lubang `Ø 5 mm` sampai bibir bawahnya tertahan lalu diberi lem tembak di pangkal kaki bagian dalam, sedangkan *buzzer* ditempel menghadap lubang suara tutup boks dan dikunci lem tembak di sekeliling pinggir bodinya (pastikan lubang suara tidak tertutup lem).
 
-2. **LCD 16x2 I2C — Baut Kecil `M2.5/M3` + Spacer, ATAU *Double Tape* Busa + Lem Tembak:**
-   * **Opsi A (Baut & Mur Kecil `M2.5`/`M3` — Paling Rapi):** Bor 4 lubang kecil sejajar 4 lubang sudut PCB hijau LCD. Masukkan baut dari luar, beri **ring/ganjalan mur (*spacer* `~3–4 mm`)** antara tutup boks dan PCB LCD agar bezel layar rata dan tidak terjepit miring, lalu kunci dengan mur di bagian belakang.
-   * **Opsi B (Tanpa Baut):** Tempelkan *double tape* busa (*foam tape*) di sekeliling bingkai depan LCD (di luar area kaca layar), tekan dari bagian dalam tutup boks hingga posisinya lurus, lalu **kunci keempat sudut tepi PCB hijau LCD dari dalam menggunakan lem tembak (*hot glue*)** secukupnya (hindari mengenai pin I2C `PCF8574`).
-
-3. **Dua Buah *Push Button* (`PB0` & `PB1`) — Disesuaikan Jenis Tombol:**
-   * **Jika memakai *Panel-Mount Push Button* (bodi bulat berulir):** Kencangkan langsung menggunakan mur pengunci bawaannya.
-   * **Jika memakai *Tactile Switch* Kaki 4 Biasa (`6×6 mm` / `12×12 mm`):** Potong secuil kecil PCB bolong sisa (`±2 × 3 cm`), solder kedua *tactile switch* pada jarak `30 mm` sesuai lubang tutup boks, lalu tempel dan ganjal potongan PCB tersebut dari bagian dalam menggunakan *spacer*/karet tebal + **lem tembak (*hot glue*)** di tepi PCB-nya agar kepala tombol menyembul keluar dan tidak jeblos saat ditekan.
-
-4. **LED Merah `5 mm` — *Press-Fit* + Lem Tembak:**
-   * Dorong kepala LED dari **bagian dalam tutup boks** menembus lubang `Ø 5 mm` hingga bibir pangkal bawah LED (`~5,8 mm`) mentok menahan dinding tutup boks.
-   * Teteskan sedikit **lem tembak (*hot glue*)** pada pangkal kaki LED di bagian dalam agar tidak terdorong masuk saat tersentuh.
-
-5. **Active Buzzer — Tempel dari Dalam Menghadap Lubang Suara:**
-   * Tempelkan permukaan atas *buzzer* (sisi berlubang suara) menghadap lurus ke lubang suara tutup boks dari bagian dalam, lalu rekatkan sekeliling pinggir bodi hitam *buzzer* dengan **lem tembak (*hot glue*)**. Pastikan lem tidak masuk menyumbat lubang suara di tengah *buzzer*.
 
 ---
 
