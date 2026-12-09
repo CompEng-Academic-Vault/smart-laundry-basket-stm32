@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "author": "Smart Laundry Basket - Kelompok 1",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-stm32-bluepill", "id": "stm32", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -230,
+      "left": 260,
+      "attrs": { "pins": "i2c" }
+    },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -39.7, "left": 297.4, "attrs": {} },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 119.15,
+      "left": 355.2,
+      "attrs": { "value": "220" }
+    },
+    { "type": "wokwi-led", "id": "led1", "top": 34.8, "left": 435.8, "attrs": { "color": "red" } },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 146.4,
+      "left": 241.8,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 250,
+      "left": 230,
+      "attrs": { "color": "red", "label": "PB0 MUTE" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn2",
+      "top": 250,
+      "left": 340,
+      "attrs": { "color": "green", "label": "PB1 WAKE" }
+    }
+  ],
+  "connections": [
+    [ "stm32:A10", "$serialMonitor:TX", "green", [] ],
+    [ "stm32:A9", "$serialMonitor:RX", "green", [] ],
+    [ "lcd1:GND", "stm32:GND.2", "gold", [ "h-168", "v208.96" ] ],
+    [ "lcd1:VCC", "stm32:5V.1", "red", [ "h-292.8", "v362.66" ] ],
+    [ "lcd1:SDA", "stm32:B7", "green", [ "h-283.2", "v324.36" ] ],
+    [ "lcd1:SCL", "stm32:B6", "purple", [ "h-273.6", "v305.26" ] ],
+    [ "pot1:GND", "stm32:GND.2", "gold", [ "v19.2", "h-253.64" ] ],
+    [ "pot1:VCC", "stm32:3.3V", "red", [] ],
+    [ "pot1:SIG", "stm32:A0", "orange", [ "v28.8", "h-230.8", "v97.36" ] ],
+    [ "stm32:A6", "r1:1", "red", [ "h272.84", "v27.44" ] ],
+    [ "r1:2", "led1:A", "red", [] ],
+    [ "led1:C", "stm32:GND.2", "gold", [ "v38.4", "h-339.8", "v-104.24" ] ],
+    [ "stm32:A7", "bz1:2", "blue", [ "h244.04", "v152.24", "h-38" ] ],
+    [ "bz1:1", "stm32:GND.2", "gold", [ "v9.6", "h-172.8", "v-229.04" ] ],
+    [ "stm32:B0", "btn1:1.l", "green", [] ],
+    [ "btn1:2.l", "stm32:GND.1", "black", [] ],
+    [ "stm32:B1", "btn2:1.l", "green", [] ],
+    [ "btn2:2.l", "stm32:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}
