@@ -1,55 +1,31 @@
-/*
-Smart Laundry Basket - STM32F103C8T6 (Blue Pill) - Simulasi Wokwi
-Semua peripheral dikonfigurasi LANGSUNG lewat register (CMSIS),
-tanpa analogRead / analogWrite / attachInterrupt / Wire / LiquidCrystal.
-
-Peta pin:
-PA0  : Potensiometer (ADC1 kanal 0)
-PA6  : LED merah (TIM3_CH1 PWM)
-PA7  : Buzzer (TIM3_CH2)
-PB0  : Tombol MUTE / RESET (EXTI0)
-PB1  : Tombol WAKE / TIMBANG (EXTI1)
-PB6  : SCL \ I2C1 -> LCD 16x2 (PCF8574, alamat 0x27)
-PB7  : SDA /
-PA9  : USART1 TX (log ke Serial Monitor)
-PA10 : USART1 RX
-PC13 : LED bawaan Blue Pill (detak jantung)
-
-Pembagian tugas:
-Alya -> bagian ADC + EXTI/tombol
-Andra -> bagian TIM2 + TIM3 PWM
-Tito -> bagian I2C/LCD + main loop
-*/
-
 #include <Arduino.h>
 #include <stdio.h>
 
-// ======================= PENGATURAN =======================
-#define SLEEP_TIMEOUT_MS 15000UL // tidak ada aktivitas selama ini -> tidur (demo: 15 detik)
-#define DEBOUNCE_MS      50UL    // waktu tunggu getaran tombol
-#define ADC_PERIOD_MS    50UL    // ADC dibaca tiap 50 ms (dari detak TIM2)
-#define MID_PCT          50      // batas AMAN -> HAMPIR PENUH
-#define WARN_ON_PCT      80      // masuk status FULL
-#define WARN_OFF_PCT     75      // keluar status FULL (histeresis)
-#define LCD_ADDR         0x27    // alamat I2C modul PCF8574
-#define PWM_ARR          999     // PWM 1 kHz (timer 1 MHz / 1000)
-#define BUZZER_DUTY      1000    // 100% -> aktif penuh untuk active buzzer asli (500 di Wokwi)
-#define I2C_TIMEOUT      60000UL // batas tunggu loop I2C (agar tidak macet)
+#define SLEEP_TIMEOUT_MS  10000UL
+#define DEBOUNCE_MS       50UL
+#define ADC_PERIOD_MS     50UL
+#define MID_PCT           50
+#define WARN_ON_PCT       80
+#define WARN_OFF_PCT      75
+#define MULAI_BUZZ_MS     600UL
+#define FULL_BLINK_MS     250UL
+#define LCD_ADDR          0x27
+#define PWM_ARR           999
+#define BUZZER_DUTY       500
+#define I2C_TIMEOUT       60000UL
 
-// ======================= VARIABEL BERSAMA (ISR <-> main) =======================
-volatile uint32_t g_ms = 0;      // hitung milidetik (naik tiap TIM2 update)
-volatile uint32_t g_idleMs = 0;  // lama tanpa aktivitas
-volatile uint8_t  f_adc = 0;     // flag: saatnya membaca ADC
-volatile uint8_t  f_mute = 0;    // flag: tombol PB0 ditekan
-volatile uint8_t  f_wake = 0;    // flag: tombol PB1 ditekan
-volatile uint32_t g_last0 = 0;   // waktu tepi terakhir PB0 (debounce)
-volatile uint32_t g_last1 = 0;   // waktu tepi terakhir PB1 (debounce)
-volatile uint16_t g_i2cErr = 0;  // jumlah error I2C (NACK / timeout)
+volatile uint32_t g_ms      = 0;
+volatile uint32_t g_idleMs  = 0;
+volatile uint8_t  f_adc     = 0;
+volatile uint8_t  f_mute    = 0;
+volatile uint8_t  f_wake    = 0;
+volatile uint32_t g_last0   = 0;
+volatile uint32_t g_last1   = 0;
+volatile uint16_t g_i2cErr  = 0;
 
-// ======================= INTERRUPT SERVICE ROUTINE =======================
 static void tim2_isr(void) {
   if (TIM2->SR & TIM_SR_UIF) {
-    TIM2->SR &= ~TIM_SR_UIF; // hapus flag update
+    TIM2->SR &= ~TIM_SR_UIF;
     g_ms = g_ms + 1;
     g_idleMs = g_idleMs + 1;
     if ((g_ms % ADC_PERIOD_MS) == 0) f_adc = 1;
@@ -64,22 +40,21 @@ static inline void button_isr(volatile uint32_t *last, uint32_t pinMask, volatil
   *last = now;
 }
 
-static void exti0_isr(void) { // PB0 : MUTE
+static void exti0_isr(void) {
   if (EXTI->PR & EXTI_PR_PR0) {
     EXTI->PR = EXTI_PR_PR0;
     button_isr(&g_last0, GPIO_IDR_IDR0, &f_mute);
   }
 }
 
-static void exti1_isr(void) { // PB1 : WAKE / TIMBANG
+static void exti1_isr(void) {
   if (EXTI->PR & EXTI_PR_PR1) {
     EXTI->PR = EXTI_PR_PR1;
     button_isr(&g_last1, GPIO_IDR_IDR1, &f_wake);
   }
 }
 
-// ======================= PEMASANGAN ISR: SALIN TABEL VEKTOR KE RAM =======================
-#define VTABLE_ENTRIES 76 // 16 + 60 IRQ (cukup untuk F103)
+#define VTABLE_ENTRIES 76
 __attribute__((aligned(512))) static uint32_t g_vtable[128];
 
 static void vector_remap(void) {
@@ -96,66 +71,56 @@ static void vector_remap(void) {
   __enable_irq();
 }
 
-// ======================= DELAY BERBASIS TIM2 =======================
 static void delay_ms(uint32_t ms) {
   uint32_t s = g_ms;
   while ((g_ms - s) < ms) { }
 }
 
-// ======================= GPIO + CLOCK =======================
 static void gpio_clock_init(void) {
   RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPBEN | RCC_APB2ENR_IOPCEN |
                   RCC_APB2ENR_AFIOEN | RCC_APB2ENR_ADC1EN | RCC_APB2ENR_USART1EN;
   RCC->APB1ENR |= RCC_APB1ENR_TIM2EN | RCC_APB1ENR_TIM3EN | RCC_APB1ENR_I2C1EN;
 
-  // GPIOA: PA0 analog, PA6/PA7 AF push-pull (PWM)
   GPIOA->CRL &= ~((0xFUL << 0) | (0xFUL << 24) | (0xFUL << 28));
   GPIOA->CRL |=  ((0x0UL << 0) | (0xAUL << 24) | (0xAUL << 28));
-
-  // PA9 TX = AF push-pull, PA10 RX = input floating
   GPIOA->CRH &= ~((0xFUL << 4) | (0xFUL << 8));
   GPIOA->CRH |=  ((0xAUL << 4) | (0x4UL << 8));
 
-  // GPIOB: PB0/PB1 input pull-up, PB6/PB7 AF open-drain (I2C)
   GPIOB->CRL &= ~((0xFUL << 0) | (0xFUL << 4) | (0xFUL << 24) | (0xFUL << 28));
   GPIOB->CRL |=  ((0x8UL << 0) | (0x8UL << 4) | (0xFUL << 24) | (0xFUL << 28));
   GPIOB->ODR |= (1UL << 0) | (1UL << 1);
 
-  // GPIOC: PC13 output (LED bawaan, aktif LOW)
   GPIOC->CRH &= ~(0xFUL << 20);
   GPIOC->CRH |=  (0x2UL << 20);
   GPIOC->ODR |= (1UL << 13);
 }
 
-// ======================= TIM2: detak 1 ms =======================
 static void tim2_init(void) {
-  TIM2->PSC = 71;  // 72 MHz / 72 = 1 MHz
-  TIM2->ARR = 999; // 1 MHz / 1000 = 1 kHz -> 1 ms
+  TIM2->PSC  = 71;
+  TIM2->ARR  = 999;
   TIM2->DIER = TIM_DIER_UIE;
-  TIM2->EGR = TIM_EGR_UG;
-  TIM2->SR = 0;
-  TIM2->CR1 = TIM_CR1_CEN;
+  TIM2->EGR  = TIM_EGR_UG;
+  TIM2->SR   = 0;
+  TIM2->CR1  = TIM_CR1_CEN;
   NVIC_EnableIRQ(TIM2_IRQn);
 }
 
-// ======================= TIM3: PWM LED (CH1) & buzzer (CH2) =======================
 static void tim3_pwm_init(void) {
-  TIM3->PSC = 71;      // 1 MHz
-  TIM3->ARR = PWM_ARR; // 1 kHz
+  TIM3->PSC   = 71;
+  TIM3->ARR   = PWM_ARR;
   TIM3->CCMR1 = (TIM_CCMR1_OC1M_1 | TIM_CCMR1_OC1M_2 | TIM_CCMR1_OC1PE) |
                 (TIM_CCMR1_OC2M_1 | TIM_CCMR1_OC2M_2 | TIM_CCMR1_OC2PE);
-  TIM3->CCR1 = 0;
-  TIM3->CCR2 = 0;
-  TIM3->CCER = TIM_CCER_CC1E | TIM_CCER_CC2E;
-  TIM3->CR1 = TIM_CR1_ARPE;
-  TIM3->EGR = TIM_EGR_UG;
-  TIM3->CR1 |= TIM_CR1_CEN;
+  TIM3->CCR1  = 0;
+  TIM3->CCR2  = 0;
+  TIM3->CCER  = TIM_CCER_CC1E | TIM_CCER_CC2E;
+  TIM3->CR1   = TIM_CR1_ARPE;
+  TIM3->EGR   = TIM_EGR_UG;
+  TIM3->CR1  |= TIM_CR1_CEN;
 }
 
-// ======================= EXTI: tombol PB0 & PB1 =======================
 static void exti_init(void) {
-  AFIO->EXTICR[0] = (AFIO->EXTICR[0] & ~0x00FFUL) | 0x0011UL; // EXTI0 & EXTI1 -> port B
-  EXTI->IMR  |= EXTI_IMR_MR0 | EXTI_IMR_MR1;
+  AFIO->EXTICR[0] = (AFIO->EXTICR[0] & ~0x00FFUL) | 0x0011UL;
+  EXTI->IMR  |= EXTI_IMR_MR0  | EXTI_IMR_MR1;
   EXTI->FTSR |= EXTI_FTSR_TR0 | EXTI_FTSR_TR1;
   EXTI->RTSR |= EXTI_RTSR_TR0 | EXTI_RTSR_TR1;
   EXTI->PR    = EXTI_PR_PR0 | EXTI_PR_PR1;
@@ -163,15 +128,13 @@ static void exti_init(void) {
   NVIC_EnableIRQ(EXTI1_IRQn);
 }
 
-// ======================= ADC1 (PA0 = kanal 0) =======================
 static void adc_init(void) {
-  RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_ADCPRE) | RCC_CFGR_ADCPRE_DIV6; // 72 / 6 = 12 MHz
+  RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_ADCPRE) | RCC_CFGR_ADCPRE_DIV6;
   ADC1->SMPR2 = (ADC1->SMPR2 & ~ADC_SMPR2_SMP0) | (5UL << 0);
-  ADC1->SQR1 = 0;
-  ADC1->SQR3 = 0;
-  ADC1->CR2 = ADC_CR2_ADON;
+  ADC1->SQR1  = 0;
+  ADC1->SQR3  = 0;
+  ADC1->CR2   = ADC_CR2_ADON;
   delay_ms(2);
-
   uint32_t t;
   ADC1->CR2 |= ADC_CR2_RSTCAL;
   t = 100000; while ((ADC1->CR2 & ADC_CR2_RSTCAL) && --t) { }
@@ -187,9 +150,8 @@ static uint16_t adc_read(void) {
   return (uint16_t)(ADC1->DR & 0x0FFF);
 }
 
-// ======================= USART1: log ke Serial Monitor =======================
 static void usart_init(void) {
-  USART1->BRR = 625; // 72 MHz / 115200
+  USART1->BRR = 625;
   USART1->CR1 = USART_CR1_UE | USART_CR1_TE;
 }
 
@@ -201,13 +163,13 @@ static void usart_print(const char *s) {
   }
 }
 
-// ======================= I2C1 (master) =======================
 static void i2c_init(void) {
-  I2C1->CR1 = 0;
-  I2C1->CR2 = 36;
-  I2C1->CCR = 180;
+  I2C1->CR1   = I2C_CR1_SWRST;
+  I2C1->CR1   = 0;
+  I2C1->CR2   = 36;
+  I2C1->CCR   = 180;
   I2C1->TRISE = 37;
-  I2C1->CR1 = I2C_CR1_PE;
+  I2C1->CR1   = I2C_CR1_PE;
 }
 
 #define I2C_WAIT(cond) { t = I2C_TIMEOUT; while (!(cond) && --t) { } if (!t) goto fail; }
@@ -241,7 +203,6 @@ fail:
   return false;
 }
 
-// ======================= LCD 16x2 lewat PCF8574 (mode 4-bit) =======================
 #define LCD_RS 0x01
 #define LCD_EN 0x04
 #define LCD_BL 0x08
@@ -290,14 +251,12 @@ static void lcd_line(uint8_t row, const char *s) {
   }
 }
 
-// ======================= LOGIKA UTAMA =======================
-enum { ST_AMAN = 0, ST_HAMPIR_PENUH = 1, ST_FULL = 2 };
+enum { ST_AMAN = 0, ST_MULAI = 1, ST_FULL = 2 };
 static const char *STATUS_TXT[] = { "AMAN", "HAMPIR PENUH", "FULL! CUCI" };
 
 static uint16_t samples[8];
 static uint8_t  sIdx = 0;
 static uint8_t  state = ST_AMAN;
-static bool     muted = false;
 static bool     sleeping = false;
 static uint8_t  pct = 0;
 static uint16_t kg100 = 0;
@@ -305,48 +264,60 @@ static uint16_t avgAdc = 0;
 static uint8_t  idleRefPct = 0;
 static bool     needDraw = true;
 static uint32_t lastLog = 0;
+static uint8_t  buzzMode = 0;
+static uint32_t buzzStart = 0;
+static uint32_t buzzUntil = 0;
 
 static void draw_main(void) {
-  char l0[24], l1[24];
+  char l0[24];
   snprintf(l0, sizeof(l0), "Isi:%3u%% %u.%02ukg", (unsigned)pct, (unsigned)(kg100 / 100), (unsigned)(kg100 % 100));
-  if (state == ST_FULL && muted) snprintf(l1, sizeof(l1), "FULL! CUCI MUTE");
-  else snprintf(l1, sizeof(l1), "%s", STATUS_TXT[state]);
   lcd_line(0, l0);
-  lcd_line(1, l1);
+  lcd_line(1, STATUS_TXT[state]);
 }
 
-// Mengatur output LED (TIM3_CH1 / PA6) & Buzzer (TIM3_CH2 / PA7) sesuai status:
-// - AMAN         : LED mati, buzzer mati
-// - HAMPIR PENUH : LED nyala tetap (70%), buzzer mati
-// - FULL! CUCI   : LED tetap kedap-kedip (baik sebelum maupun sesudah di-mute);
-//                  buzzer kedap-kedip saat belum di-mute, dan mati saat di-mute
-static void update_outputs(bool beepPulse) {
-  if (sleeping) {
-    TIM3->CCR1 = 0;
+static void update_led(void) {
+  uint16_t duty = 0;
+  if (state == ST_MULAI) {
+    int p = (int)pct - MID_PCT;
+    if (p < 0) p = 0;
+    if (p > 29) p = 29;
+    duty = (uint16_t)((20 + (p * 40) / 29) * 10);
+  } else if (state == ST_FULL) {
+    duty = (((g_ms / FULL_BLINK_MS) & 1UL) == 0) ? (PWM_ARR + 1) : 0;
+  }
+  TIM3->CCR1 = duty;
+}
+
+static void update_buzzer(void) {
+  if (buzzMode == 0 || (buzzMode == 1 && (int32_t)(buzzUntil - g_ms) <= 0)) {
+    buzzMode = 0;
     TIM3->CCR2 = 0;
     return;
   }
 
-  if (state == ST_AMAN) {
-    TIM3->CCR1 = 0;
-    TIM3->CCR2 = 0;
-  } else if (state == ST_HAMPIR_PENUH) {
-    TIM3->CCR1 = (PWM_ARR + 1) * 70 / 100; // nyala tetap
-    TIM3->CCR2 = 0;
-  } else { // ST_FULL
-    TIM3->CCR1 = beepPulse ? (PWM_ARR + 1) : 0; // tetap kedap-kedip (baik saat bunyi maupun saat di-mute)
-    TIM3->CCR2 = (!muted && beepPulse) ? BUZZER_DUTY : 0; // buzzer ikut mati saat di-mute
+  uint32_t elapsed = g_ms - buzzStart;
+  bool on = false;
+
+  if (buzzMode == 1) {
+    uint32_t phase = elapsed % 150UL;
+    on = (phase < 70UL);
+  } else if (buzzMode == 2) {
+    uint32_t phase = elapsed % 700UL;
+    on = (phase < 120UL) || (phase >= 200UL && phase < 320UL);
   }
+
+  TIM3->CCR2 = on ? BUZZER_DUTY : 0;
 }
 
 static void enter_sleep(void) {
   sleeping = true;
-  lcd_line(0, "Mode TIDUR");
-  lcd_line(1, "tekan PB1 bangun");
-  delay_ms(300);
-  lcd_backlight(false);
+  buzzMode = 0;
+  buzzUntil = 0;
   TIM3->CCR1 = 0;
   TIM3->CCR2 = 0;
+  GPIOC->ODR |= (1UL << 13);
+  lcd_cmd(0x08);
+  lcd_backlight(false);
   usart_print("[SLEEP]\r\n");
 }
 
@@ -354,9 +325,8 @@ static void wake_up(void) {
   sleeping = false;
   g_idleMs = 0;
   lcd_backlight(true);
+  lcd_cmd(0x0C);
   needDraw = true;
-  bool beep = (state == ST_FULL) && !muted && (((g_ms / 250UL) & 1UL) == 0);
-  update_outputs(beep);
   usart_print("[WAKE]\r\n");
 }
 
@@ -373,38 +343,31 @@ void setup() {
 
   uint16_t first = adc_read();
   for (uint8_t i = 0; i < 8; i++) samples[i] = first;
+  idleRefPct = (uint8_t)((first * 100UL + 2047UL) / 4095UL);
   usart_print("Smart Laundry Basket siap\r\n");
 }
 
 void loop() {
-  // ---- Tombol WAKE / TIMBANG (PB1) ----
   if (f_wake) {
     f_wake = 0;
     g_idleMs = 0;
     if (sleeping) wake_up();
-    else { needDraw = true; usart_print("[TIMBANG]\r\n"); }
+    else          { needDraw = true; usart_print("[TIMBANG]\r\n"); }
   }
 
-  // ---- Tombol MUTE (PB0) ----
   if (f_mute) {
     f_mute = 0;
     if (!sleeping) {
       g_idleMs = 0;
-      if (state == ST_FULL && !muted) {
-        muted = true;
-        needDraw = true;
+      if (buzzMode != 0) {
+        buzzMode = 0;
+        buzzUntil = 0;
+        TIM3->CCR2 = 0;
         usart_print("[MUTE]\r\n");
       }
     }
   }
 
-  // ---- Saat tidur: CPU berhenti sampai ada interrupt ----
-  if (sleeping) {
-    __WFI();
-    return;
-  }
-
-  // ---- Baca ADC tiap 50 ms (dipicu TIM2) ----
   if (f_adc) {
     f_adc = 0;
     samples[sIdx] = adc_read();
@@ -413,51 +376,71 @@ void loop() {
     for (uint8_t i = 0; i < 8; i++) sum += samples[i];
     avgAdc = (uint16_t)(sum >> 3);
 
-    uint8_t newPct  = (uint8_t)((avgAdc * 100UL + 2047UL) / 4095UL);
+    uint8_t  newPct = (uint8_t)((avgAdc * 100UL + 2047UL) / 4095UL);
     uint16_t newKg  = (uint16_t)((avgAdc * 500UL + 2047UL) / 4095UL);
 
     int diff = (int)newPct - (int)idleRefPct;
     if (diff < 0) diff = -diff;
-    if (diff >= 2) { idleRefPct = newPct; g_idleMs = 0; }
-
-    uint8_t newState;
-    if (state == ST_FULL) {
-      if (newPct < WARN_OFF_PCT) newState = (newPct >= MID_PCT) ? ST_HAMPIR_PENUH : ST_AMAN;
-      else newState = ST_FULL;
-    } else {
-      if (newPct >= WARN_ON_PCT) newState = ST_FULL;
-      else if (newPct >= MID_PCT) newState = ST_HAMPIR_PENUH;
-      else newState = ST_AMAN;
+    if (diff >= 2) {
+      idleRefPct = newPct;
+      g_idleMs = 0;
+      if (sleeping) wake_up();
     }
 
-    if (newState != ST_FULL) muted = false;
+    if (!sleeping) {
+      uint8_t newState;
+      if (state == ST_FULL) {
+        if (newPct < WARN_OFF_PCT) newState = (newPct >= MID_PCT) ? ST_MULAI : ST_AMAN;
+        else                       newState = ST_FULL;
+      } else {
+        if (newPct >= WARN_ON_PCT)  newState = ST_FULL;
+        else if (newPct >= MID_PCT) newState = ST_MULAI;
+        else                        newState = ST_AMAN;
+      }
 
-    if (newPct != pct || newState != state || newKg != kg100) needDraw = true;
-    pct = newPct; kg100 = newKg; state = newState;
+      if (newState != state) {
+        g_idleMs = 0;
+        idleRefPct = newPct;
+        buzzStart = g_ms;
+        if (newState == ST_MULAI) {
+          buzzMode  = 1;
+          buzzUntil = g_ms + MULAI_BUZZ_MS;
+        } else if (newState == ST_FULL) {
+          buzzMode  = 2;
+          buzzUntil = 0;
+        } else {
+          buzzMode  = 0;
+          buzzUntil = 0;
+        }
+      }
+
+      if (newPct != pct || newState != state || newKg != kg100) needDraw = true;
+      pct = newPct; kg100 = newKg; state = newState;
+    }
   }
 
-  // ---- Tempo kedip 250 ms ON / 250 ms OFF untuk LED & Buzzer saat FULL ----
-  bool beepPulse = (((g_ms / 250UL) & 1UL) == 0);
-  update_outputs(beepPulse);
+  if (sleeping) {
+    __WFI();
+    return;
+  }
 
-  // ---- LED bawaan PC13 berkedip tiap 500 ms (tanda program hidup) ----
+  update_led();
+  update_buzzer();
+
   if ((g_ms / 500UL) & 1UL) GPIOC->ODR &= ~(1UL << 13);
-  else GPIOC->ODR |= (1UL << 13);
+  else                      GPIOC->ODR |=  (1UL << 13);
 
-  // ---- Perbarui LCD hanya jika ada perubahan ----
   if (needDraw) { needDraw = false; draw_main(); }
 
-  // ---- Log UART tiap 1 detik ----
   if ((g_ms - lastLog) >= 1000UL) {
     lastLog = g_ms;
     char buf[80];
-    snprintf(buf, sizeof(buf), "ADC=%u %u%% %u.%02ukg %s%s I2C_err=%u\r\n",
+    snprintf(buf, sizeof(buf), "ADC=%u  %u%%  %u.%02ukg  %s  idle=%lus  I2C_err=%u\r\n",
              (unsigned)avgAdc, (unsigned)pct, (unsigned)(kg100 / 100), (unsigned)(kg100 % 100),
-             STATUS_TXT[state], muted ? " (mute)" : "", (unsigned)g_i2cErr);
+             STATUS_TXT[state], (unsigned long)(g_idleMs / 1000UL), (unsigned)g_i2cErr);
     usart_print(buf);
   }
 
-  // ---- Auto-sleep: lama tanpa aktivitas, dan tidak sedang alarm aktif ----
-  bool alarmActive = (state == ST_FULL) && !muted;
-  if (g_idleMs >= SLEEP_TIMEOUT_MS && !alarmActive) enter_sleep();
+  if (buzzMode != 0) g_idleMs = 0;
+  if (g_idleMs >= SLEEP_TIMEOUT_MS) enter_sleep();
 }
