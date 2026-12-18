@@ -80,20 +80,25 @@ Prototipe saat ini difokuskan pada pembuktian arsitektur kendali berbasis regist
 
 ```text
 smart-laundry-basket-stm32/
-├── README.md                                        # Dokumentasi utama proyek, fitur, rubrik, roadmap, & struktur repo
-├── src/                                             # Berkas sumber / sketsa aktif di repo
-│   ├── sketch.ino                                   # Kode/sketsa utama yang diperbarui di repositori
-│   └── diagram.json                                 # Konfigurasi diagram rangkaian/simulasi
-├── docs/                                            # Dokumentasi teknis & panduan penggunaan
-│   ├── Panduan Perakitan Fisik & Tata Letak PCB Bolong.md  # Panduan perakitan fisik & tata letak PCB bolong
-│   ├── button_logic.md                              # Mekanisme kontrol tombol & mode auto-sleep
-│   ├── pinout_stm32f103.md                          # Peta alokasi pin STM32F103C8T6
-│   ├── range-potensio.md                            # Acuan rentang potensiometer & titik uji
-│   ├── register_map.md                              # Rincian bit & konfigurasi register STM32F103
-│   └── user_guide.md                                # Panduan pengoperasian, uji, & troubleshooting
-└── hardware/                                        # Catatan perakitan fisik & aset visual enclosure
-    ├── enclosure_notes.md                           # Spesifikasi project box & tata letak panel
-    └── assets/                                      # Aset gambar referensi perakitan
-        ├── assembly_guide_6_steps.jpg               # Panduan visual 6 langkah perakitan
-        ├── blueprint_wiring.jpg                     # Referensi tata letak kabel di dalam boks
-        └── prototype_overview.jpg                   # Tampak keseluruhan integrasi project box
+├── README.md                                                 # Dokumentasi utama proyek, fitur, rubrik, roadmap, & struktur repo
+├── src/                                                      # Berkas sumber / sketsa aktif di repo
+│   ├── sketch.ino                                            # Kode/sketsa utama yang diperbarui di repositori
+│   └── diagram.json                                          # Konfigurasi diagram rangkaian/simulasi
+├── docs/                                                     # Dokumentasi teknis & panduan penggunaan
+│   ├── Panduan Perakitan Fisik & Tata Letak PCB Bolong.md   # Panduan perakitan fisik & tata letak PCB bolong
+│   ├── button_logic.md                                       # Mekanisme kontrol tombol & mode auto-sleep
+│   ├── pinout_stm32f103.md                                   # Peta alokasi pin STM32F103C8T6
+│   ├── range-potensio.md                                     # Acuan rentang potensiometer & titik uji
+│   ├── register_map.md                                       # Rincian bit & konfigurasi register STM32F103
+│   └── user_guide.md                                         # Panduan pengoperasian, uji, & troubleshooting
+└── hardware/                                                 # Rancangan fisik, skematik, & bukti hasil uji enclosure
+    ├── blueprint/                                            # Rancangan awal, skematik, & panduan rakitan
+    │   ├── assembly_guide_6_steps.jpg                        # Panduan visual 6 langkah perakitan
+    │   ├── prototype_overview.jpg                            # Tampak keseluruhan integrasi project box
+    │   ├── skematik_easyeda.jpg                              # Skematik rangkaian di EasyEDA
+    │   ├── skematik_wokwi.jpg                                # Skematik / simulasi rangkaian di Wokwi
+    │   └── wiring.jpg                                        # Referensi tata letak kabel di dalam boks
+    └── results/                                              # Dokumentasi hasil uji aktual pada panel LCD
+        ├── lcd_aman.jpg                                      # Bukti tampilan LCD status AMAN
+        ├── lcd_full_cuci.jpg                                 # Bukti tampilan LCD status FULL! CUCI
+        └── lcd_hampir_penuh.jpg                              # Bukti tampilan LCD status HAMPIR PENUH
