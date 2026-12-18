@@ -1,46 +1,42 @@
 # Mekanisme Kontrol Tombol & Manajemen Daya (Konsep Timbangan Digital)
 
-Sistem **Smart Laundry Basket** menerapkan manajemen daya adaptif berbasis *External Interrupt* (`EXTI`) dan *Auto-Sleep Timer* (`TIM2`), meniru cara kerja timbangan badan digital agar hemat baterai dan mencegah komponen cepat panas (*overheating*).
+Sistem **Smart Laundry Basket** menerapkan manajemen daya adaptif berbasis *External Interrupt* (`EXTI0` & `EXTI1`) dan *Auto-Sleep Timer* (`TIM2`) pada mikrokontroler **STM32F103C8T6 (Blue Pill)** berbasis register langsung (CMSIS), dengan *debounce* perangkat lunak **50 ms**.
 
 ---
 
-## 1. Kondisi Awal (*Default*): Mode `SLEEP / STANDBY`
+## 1. Kondisi Awal Saat *Boot* & Mode `SLEEP` (`__WFI()`)
 
-* **Status Perangkat Keras:** *Backlight* LCD padam (`Display OFF`), LED indikator mati, *buzzer* mati, `ADC1` nonaktif sementara, dan mikrokontroler STM32F103C8T6 masuk ke mode hemat daya (`__WFI()`).
-* **Tujuan:** Alat tidak menyala terus-menerus saat keranjang sedang tidak digunakan, sehingga konsumsi daya baterai `18650` sangat hemat dan komponen tetap dingin.
-
----
-
-## 2. Tombol 2 — `PB1` (`EXTI1` Interrupt): Tombol `WAKE / TIMBANG`
-
-Berfungsi layaknya pemicu aktif saat timbangan digital diberi beban/tekanan:
-
-* **Pemicu Bangun (*Wake-Up*):** Saat pengguna baru memasukkan pakaian ke keranjang atau ingin mengecek kapasitas/berat cucian, pengguna menekan **Tombol 2 (`PB1`)** sekali.
-* **Respons Mode `ACTIVE`:** *Interrupt* `EXTI1` langsung membangunkan STM32 dari mode *sleep* ke mode **`ACTIVE`**:
-  * Layar LCD 16x2 menyala kembali.
-  * `ADC1` membaca tegangan analog dari potensiometer (`PA0`) lalu menampilkan persentase kapasitas (`0–100%`) dan estimasi berat (`0,00–5,00 kg`).
-  * Jika kapasitas mencapai ambang batas penuh ($\ge 80\%$ atau $\ge 4,00\text{ kg}$), LED indikator dan *buzzer* peringatan aktif.
-* **Hitung Mundur *Auto-Sleep* (`TIM2`):** Bersamaan dengan aktifnya sistem, **Timer 2 (`TIM2`)** mulai menghitung mundur selama **10–15 detik**. Jika tidak ada interaksi tombol lebih lanjut hingga waktu habis, `TIM2` otomatis mengembalikan sistem ke mode **`SLEEP / STANDBY`**.
+* **Saat *Power-Up* / *Reset*:** Sistem menjalankan inisialisasi (`setup()`), lalu langsung masuk ke siklus aktif (`loop()`) untuk membaca `ADC1` (`PA0`, rata-rata 8 sampel tiap `50 ms`) dan menampilkan status pada LCD 16x2 (`I2C1`, alamat `0x27`).
+* **Saat Masuk Mode Tidur (`__WFI()`):** *Backlight* LCD padam, LED merah (`PA6`) mati, *buzzer* (`PA7`) mati, dan CPU menunggu *interrupt* (`TIM2_IRQn`, `EXTI0_IRQn`, atau `EXTI1_IRQn`).
+* **Catatan Catu Daya:** Pada prototipe saat ini, suplai menggunakan jalur USB ST-Link / adaptor `5V` (dengan `3V3` untuk potensiometer dan `GND` bersama); penggunaan baterai `18650` masih masuk rencana pengembangan lanjutan.
 
 ---
 
-## 3. Tombol 1 — `PB0` (`EXTI0` Interrupt): Tombol Gabungan `MUTE` & `RESET`
+## 2. Tombol `PB1` (`EXTI1_IRQn`): `WAKE`
 
-Berfungsi sebagai tombol multi-aksi berbasis durasi penekanan (*short press* vs *long press*), mirip tombol kendali pada *remote* mobil:
+* **Pemicu Bangun (*Wake-Up*):** Saat sistem berada dalam mode tidur (`__WFI()`), menekan tombol **`PB1`** sekali menaikkan *flag* `f_wake` melalui `EXTI1_IRQn` (dengan *debounce* 50 ms) untuk membangunkan sistem dan memaksa *refresh* tampilan.
+* **Respons Mode Aktif:**
+  * *Backlight* LCD 16x2 menyala kembali dan menampilkan kapasitas (`0–100%`), estimasi berat (`0,00–5,00 kg`), serta status (`AMAN`, `HAMPIR PENUH`, atau `FULL! CUCI`).
+  * `ADC1` tetap aktif memantau `PA0` tiap `50 ms` dengan rata-rata 8 sampel.
+  * Jika kapasitas $\ge 80\%$ (`4,00 kg`), LED merah (`PA6`) berkedip `250 ms ON / 250 ms OFF` dan *buzzer* (`PA7`) aktif sinkron (kecuali sudah di-*mute*).
+* **Hitung Mundur *Auto-Sleep* (`TIM2`):** Waktu *idle* (`g_idleMs`) dihitung oleh `TIM2` (*tick* 1 ms) dengan *timeout* **10 detik** (`10.000 ms`) tanpa aktivitas—dan **ditahan** selama status `FULL! CUCI` belum di-*mute* atau kapasitas belum turun.
 
-* **Tekan Singkat (*Short Press* `< 2 detik`) $\rightarrow$ `MUTE`:**
-  * Aktif saat sistem sedang dalam kondisi peringatan penuh (`FULL! CUCI`).
-  * Mematikan bunyi *buzzer* sementara tanpa memadamkan indikator visual LED, sekaligus mereset hitung mundur *auto-sleep* agar informasi pada layar LCD tetap terbaca.
-* **Tekan Tahan (*Long Press* $\ge 2 detik$) atau Saat Kosong (`0%`) $\rightarrow$ `RESET`:**
-  * Digunakan setelah keranjang cucian dikosongkan.
-  * Mengembalikan status sistem ke kondisi awal (`AMAN`), menghapus status *mute*, dan menampilkan konfirmasi *reset* pada layar LCD sebelum sistem kembali masuk ke mode `SLEEP / STANDBY`.
+---
+
+## 3. Tombol `PB0` (`EXTI0_IRQn`): `MUTE`
+
+* **Aksi `MUTE` (Tekan Normal / *Debounce* 50 ms):**
+  * Digunakan saat kondisi penuh (`FULL! CUCI`) untuk mengeset `muted = true` (`f_mute`).
+  * Menghentikan suara *buzzer* (`PA7`) secara instan tanpa mematikan kedipan LED merah (`PA6`).
+* **Reset Status *Mute* & Status Kapasitas:**
+  * Status *mute* **di-reset otomatis** ketika kapasitas turun di bawah ambang *hysteresis* keluar `FULL! CUCI` (`< 75%`).
+  * Transisi antar status (`AMAN` `0–49%`, `HAMPIR PENUH` `50–79%`, `FULL! CUCI` `80–100%`) berjalan otomatis berdasarkan pembacaan `ADC1` (`PA0`), bukan lewat *long press* `PB0`.
 
 ---
 
 ## Ringkasan Pemetaan Tombol & Interupsi
 
-| Tombol | Pin GPIO | Jalur Interupsi | Jenis Aksi | Fungsi Utama |
+| Tombol | Pin GPIO | Jalur Interupsi | Mekanisme | Fungsi Aktual pada Firmware |
 | :--- | :---: | :---: | :--- | :--- |
-| **Tombol 1** | `PB0` | `EXTI0` | *Short Press* (`< 2 dtk`) | **`MUTE`** — Membisukan alarm *buzzer* sementara |
-| **Tombol 1** | `PB0` | `EXTI0` | *Long Press* ($\ge 2\text{ dtk}$) / `0%` | **`RESET`** — Mengembalikan status sistem ke `AMAN` |
-| **Tombol 2** | `PB1` | `EXTI1` | *Single Press* | **`WAKE / TIMBANG`** — Membangunkan sistem dari `SLEEP` & memulai timer `TIM2` |
+| **`PB0`** | `PB0` | `EXTI0_IRQn` | *Falling edge* + *debounce* 50 ms | **`MUTE`** — Membisukan *buzzer* saat `FULL! CUCI` (LED tetap berkedip); *mute* ter-reset saat `< 75%` |
+| **`PB1`** | `PB1` | `EXTI1_IRQn` | *Falling edge* + *debounce* 50 ms | **`WAKE`** — Membangunkan sistem dari `__WFI()` & memaksa *refresh* LCD |
